@@ -262,6 +262,12 @@ before committing. The `.make/` directory is synced from a shared repository, do
 See [`CLAUDE.md`](CLAUDE.md) for the contribution guidelines (branching, pull requests, action
 rules), and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
+## 🔏 Signed release archives
+
+A workflow attaches a source archive and its Sigstore bundle (`.sigstore.json`) to each new
+release. Check a downloaded archive with
+`gh attestation verify <archive> --repo durandtibo/workflow-config-action`.
+
 ## 📄 License
 
 Released under the license in [LICENSE](LICENSE).
