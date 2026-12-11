@@ -185,10 +185,10 @@ action is tested on Linux and macOS runners. Windows runners are not tested and 
   (Linux and macOS), `os_macos`, `os_latest`, `python_versions` and `python_versions_standard`.
 - [`ci-format.yaml`](.github/workflows/ci-format.yaml): lints the Markdown and YAML files with
   the `make lint-*` targets.
-- [`ci-export.yaml`](.github/workflows/ci-export.yaml): checks that the files shipped in a release
-  (`git archive`) are the files the action needs (`make check-export`), that the cases are
-  well formed (`make check-cases`), and that the inputs and outputs of this README match
-  `action.yaml` (`make check-readme`).
+- [`ci-export.yaml`](.github/workflows/ci-export.yaml): checks that the release archive
+  (`git archive`) has the files the action needs, not the directories unused at runtime, and stays small
+  (`make check-export`), that the cases are well formed (`make check-cases`), and that the inputs
+  and outputs of this README match `action.yaml` (`make check-readme`).
 - [`ci-action.yaml`](.github/workflows/ci-action.yaml): exercises the action from the **current
   repository code** (`uses: ./`), so changes are validated before they are released.
 
@@ -209,7 +209,7 @@ their format.
 | ----------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `test`                  | every Linux and macOS runner (`os_matrix`) | The default config: outputs are sorted JSON arrays, match the `config` output, and the derived unions are correct |
 | `test-cases`            | `ubuntu-latest` and `macos-latest`         | One row of `tests/cases.json` per job (below)                                                                     |
-| `test-downloaded-files` | `ubuntu-latest` and `macos-latest`         | Released action only: only the runtime files were downloaded                                                      |
+| `test-downloaded-files` | `ubuntu-latest` and `macos-latest`         | Released action only: the required files were downloaded, not the ignored directories                             |
 
 For the local action, `test` also compares the `config` output with `configs/versions.json`. The
 released action bundles its own config, which can differ from the working tree.

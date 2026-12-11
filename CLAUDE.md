@@ -67,13 +67,14 @@ matrix stable (see "Testing strategy").
 - Pin third-party actions in workflows to commit SHAs with a `# ratchet:<owner>/<repo>@<tag>`
   comment, never to tags or branches.
 - Workflows use least-privilege `permissions` and set `timeout-minutes` on jobs.
-- Only ship what the action needs at runtime: files the action itself uses (`action.yaml`,
-  `LICENSE`, `configs/versions.json`) are exported, and `.gitattributes` marks everything else
-  `export-ignore`. When the action starts using a new file, un-ignore it there and add it to
-  `EXPECTED` in `dev/check_export.sh`. Never make the action read tests, fixtures or other repo
-  files that are not exported. Test inputs belong in `tests/fixtures/` and are passed through the
-  `config` input from the consumer workspace. Check the exported set with `make check-export`
-  (`git archive --worktree-attributes HEAD | tar t`).
+- Ship everything by default and ignore only the directories that the action does not use at runtime
+  (`.gitattributes`: `.make/`, `dev/` and `tests/`). The archive is also what tools such as OpenSSF
+  Scorecard read (the GitHub tarball applies `export-ignore`), so `README.md`, `SECURITY.md`,
+  `CODEOWNERS` and `.github/` must stay in it. Do not ignore a small file to save space. When the
+  action starts using a new file, add it to `REQUIRED` in `dev/check_export.sh`; if it is in an
+  ignored directory, move it or stop ignoring the directory. Never make the action read the ignored
+  directories. Check the archive with `make check-export` (it runs on the committed `HEAD`) or `git
+archive --worktree-attributes HEAD | tar t`.
 
 ## Shell rules (`load` step and `dev/`)
 
@@ -93,9 +94,9 @@ Files are prefixed by role:
     once, and passes them to the jobs that need them.
   - `ci-format.yaml`: runs `make format` and fails on a diff, then `make lint` (Markdown, shell,
     YAML, Makefile and workflow files).
-  - `ci-export.yaml`: checks the exported set (`make check-export`, `dev/check_export.sh`), the
-    shape of the cases (`make check-cases`, `dev/check_cases.sh`) and the README inputs and
-    outputs against `action.yaml` (`make check-readme`, `dev/check_readme.sh`).
+  - `ci-export.yaml`: checks the archive (`make check-export`, `dev/check_export.sh`), the shape of
+    the cases (`make check-cases`, `dev/check_cases.sh`) and the README inputs and outputs against
+    `action.yaml` (`make check-readme`, `dev/check_readme.sh`).
   - `ci-action.yaml`: runs the action from this checkout (`uses: ./`), i.e. the version not
     released yet, against the default config, overrides, the `key` input, and error paths. With
     the input `use-released: true` it runs the latest released action instead.
@@ -181,8 +182,8 @@ Rules:
   a positive run on the same runner before it, so it cannot pass for the wrong reason.
 - Tests have no side effects outside the runner: the action only reads files. If something cannot
   be tested in CI, write down which check covers it.
-- Check what is shipped: the exported set (`make check-export`) must contain every file the
-  action needs, because `uses: ./` runs the whole checkout and hides a missing file. The released
+- Check what is shipped: the archive (`make check-export`) must contain every file the action needs
+  and stay small, because `uses: ./` runs the whole checkout and hides a missing file. The released
   run has `test-downloaded-files`, which checks the files the runner downloaded.
 - Set `timeout-minutes` and `fail-fast: false` on matrix jobs. Put assertions shared by the local
   and released runs in one script (`dev/check_action_case.sh`), not in two workflows.

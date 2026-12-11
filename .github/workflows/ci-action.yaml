@@ -24,7 +24,8 @@
 #     the same runner, so that it cannot fail for the wrong reason. The error annotation of
 #     such a row is expected.
 #   - released files (`test-downloaded-files`, released action only): the runner downloaded
-#     only the runtime files. The local equivalent is ci-export.yaml (make check-export).
+#     the required files and none of the ignored directories. The local equivalent is
+#     ci-export.yaml (make check-export).
 #
 # Run by hand (workflow_dispatch) to test one version without ci.yaml or nightly.yaml.
 
@@ -188,7 +189,7 @@ jobs:
 
   # Released action only: the runner downloads the exported files, so a file that
   # .gitattributes ignores by mistake is missing here. (The local action runs from the whole
-  # checkout and hides it: ci-export.yaml checks the exported set of the current code.)
+  # checkout and hides it: ci-export.yaml checks the archive of the current code.)
   test-downloaded-files:
     needs: get-matrix
     if: ${{ !cancelled() && inputs.use-released && (needs.get-matrix.result == 'success' || needs.get-matrix.result == 'skipped') }}
@@ -209,7 +210,7 @@ jobs:
       - name: Setup workflow config (released)
         uses: durandtibo/workflow-config-action@3e5a5b2abb4c044c09e25060a17a50444cb554c3 # ratchet:durandtibo/workflow-config-action@v0.3.2
 
-      - name: Assert that only the runtime files of the released action were downloaded
+      - name: Assert the files of the released action that were downloaded
         shell: bash
         run: |
           set -euo pipefail
@@ -220,11 +221,19 @@ jobs:
             echo "::error::Expected exactly one downloaded version in $ACTIONS_DIR, got: ${dirs[*]}"
             exit 1
           fi
-          actual="$(cd "${dirs[0]}" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)"
+          dir="${dirs[0]}"
           # The action file of the releases up to v0.3.1 is action.yml, then action.yaml
-          expected="$(printf '%s\n' LICENSE configs/versions.json "$(if [ -f "${dirs[0]}action.yaml" ]; then echo action.yaml; else echo action.yml; fi)" | LC_ALL=C sort)"
-          if [ "$actual" != "$expected" ]; then
-            echo "::error::Unexpected files in the released action. Expected:"$'\n'"$expected"$'\n'"Actual:"$'\n'"$actual"
-            exit 1
-          fi
-          echo "✅ Only the runtime files were downloaded"
+          if [ -f "${dir}action.yaml" ]; then action=action.yaml; else action=action.yml; fi
+          for file in LICENSE configs/versions.json "$action"; do
+            if [ ! -f "${dir}${file}" ]; then
+              echo "::error::${file} is missing from the released action"
+              exit 1
+            fi
+          done
+          for ignored in .make dev tests; do
+            if [ -e "${dir}${ignored}" ]; then
+              echo "::error::${ignored}/ must not be in the released action"
+              exit 1
+            fi
+          done
+          echo "✅ The released action has the required files and none of the ignored directories"
