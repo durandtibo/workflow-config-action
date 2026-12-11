@@ -1,8 +1,10 @@
-# Only ship what the action needs at runtime (action.yaml, LICENSE, configs/versions.json).
-# Everything else is excluded from `git archive` exports. When the action starts using a new
-# file, un-ignore it here and add it to EXPECTED in dev/check_export.sh.
-* export-ignore
-action.yaml -export-ignore
-LICENSE -export-ignore
-configs -export-ignore
-configs/versions.json -export-ignore
+# Ship everything the action and the tools that read the release archive need, and ignore only the
+# directories that are not used at runtime. OpenSSF Scorecard, for example, reads the repository
+# through the GitHub tarball, which applies export-ignore, and reports README.md, SECURITY.md,
+# CODEOWNERS or the workflows as missing when they are ignored.
+# Keep the list short: dev/check_export.sh checks the required files, that these directories are not
+# exported and the size of the archive. When the action starts using a file of an ignored directory,
+# move it or stop ignoring the directory.
+/.make/ export-ignore
+/dev/ export-ignore
+/tests/ export-ignore
